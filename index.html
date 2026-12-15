@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Расход топлива ДГУ по сменам · Технозион</title>
+<meta name="description" content="Автономность дизельного генератора по паспортным точкам, объём топлива на смены и расчётные границы запаса. Выгрузка CSV.">
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#142f30;background:#eff3ef;--muted:#526967;--light:#d7e2db;--pine:#0b4944;--accent:#bbf59e;--red:#992b18}
+body,h1,h2,h3,p,dl,dd,ol,ul{margin:0}
+main,header,footer{width:min(1150px,94%);margin:auto}
+header,footer,.line,.buttons,.tag,.meter-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin:21px auto 36px}
+.tag{font-size:.83rem;font-weight:790;text-transform:uppercase;letter-spacing:.11em}
+.tag svg{background:var(--pine);border-radius:11px;width:40px;height:40px;padding:8px}
+a{color:var(--pine);text-underline-offset:3px}
+button,input{font:inherit;color:inherit}
+button{border:1px solid #91a8a2;padding:10px 14px;min-height:44px;background:white;border-radius:11px;font-weight:650;font-size:.92rem;cursor:pointer}
+button:hover{background:#e2eee7}
+button.green{background:var(--pine);color:white;border-color:var(--pine)}
+button.green:hover{background:#11665f}
+button:disabled{opacity:.52;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #0582b7;outline-offset:3px}
+.buttons{gap:7px;justify-content:start}
+h1{font-size:clamp(2rem,4vw,3rem);line-height:1.04;letter-spacing:-.043em;font-weight:740}
+.lede{margin:14px 0 23px;color:var(--muted);max-width:76ch}
+#notice{background:#fff2ce;color:#674d10;border:1px solid #e8cc8d;padding:12px 15px;border-radius:12px;margin:12px 0}
+.grid{display:grid;grid-template-columns:minmax(0,1.52fr) minmax(340px,1fr);gap:20px;align-items:start}
+section,details{min-width:0;background:white;border:1px solid var(--light);border-radius:18px;padding:22px}
+aside,.edit{display:grid;gap:16px;min-width:0}
+h2{font-size:1.22rem;letter-spacing:-.025em;line-height:1.24}
+h3{font-size:.96rem}
+.sub,small{font-size:.875rem;line-height:1.45;color:var(--muted)}
+.sub{margin:8px 0 15px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+label{display:flex;gap:6px;flex-direction:column;justify-content:space-between;font-size:.88rem;font-weight:620}
+input{width:100%;min-width:0;font-size:16px;font-weight:540;border:1px solid #95afa8;border-radius:9px;background:#fcfdfc;padding:9px;min-height:44px;font-variant-numeric:tabular-nums}
+input::placeholder{font-weight:420;color:#607875}
+input[aria-invalid=true]{border:2px solid var(--red);background:#fff4ef}
+.stage{background:#f3f6f3;padding:11px 14px 14px;border:1px solid #dfe8df;border-radius:12px;margin:10px 0}
+.stage h3{display:flex;align-items:center;gap:8px}
+.badge{font-size:.8rem;background:#d1e7d4;display:inline-grid;place-items:center;min-width:27px;height:27px;border-radius:9px}
+.stage .fields{grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:8px}
+.remove{background:none;color:#67534b;border:0;text-decoration:underline;text-underline-offset:3px;padding:6px 3px;font-size:.84rem}
+.remove:disabled{visibility:hidden}
+.partial{margin-top:11px;font-size:.87rem;font-weight:640;color:var(--pine)}
+#add{width:100%;border:1px dashed #7b9d8d}
+.result{background:#103c38;color:#f6fff8;border:0;scroll-margin-top:15px}
+.result h2{color:#c3dfd8;font-size:1rem}
+#total{letter-spacing:-.04em;font-size:clamp(1.95rem,3vw,2.7rem);font-weight:730;line-height:1.12;margin:12px 0;overflow-wrap:anywhere}
+#period{color:#c3dfd8;font-size:.93rem}
+.meter{margin:20px 0 12px}
+.meter-title{font-size:.84rem;color:#c3dfd8}
+.track{border-radius:5px;height:17px;background:#48716c;display:flex;overflow:hidden;margin:6px 0}
+#floorbar{background:repeating-linear-gradient(130deg,#ffbe7b 0 4px,#de984e 4px 8px)}
+#activebar{background:var(--accent)}
+dl{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:10px 8px;margin:19px 0 0;padding-top:16px;border-top:1px solid #4d7069;font-size:.93rem}
+dt{color:#c3dfd8}
+dd{font-weight:690;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#needed{color:var(--accent)}
+#warning{border-radius:12px;font-size:.9rem;line-height:1.45;margin:15px 0 0;background:#234f49;padding:12px 14px;color:#edfaf5}
+#warning.error{background:#ffdfd3;color:#792717}
+#steps{padding-left:22px;font-size:.93rem}
+#steps li{padding:9px 0;border-bottom:1px solid var(--light)}
+#steps li:last-child{border:0}
+#export{width:100%;margin-top:18px;background:var(--accent);border:0;color:#153a30}
+#file-note{font-size:.83rem;display:block;margin-top:8px;color:#c3dfd8}
+details{margin-top:18px}
+details p{margin:10px 0;color:var(--muted);max-width:86ch}
+summary{font-weight:690;cursor:pointer}
+footer{padding:20px 0 34px;font-size:.86rem}
+.mobile{display:none}
+[hidden]{display:none!important}
+@media(max-width:900px){
+ header,main,footer{width:min(94%,690px)}
+ header{margin:12px auto 22px}
+ .grid{grid-template-columns:1fr;gap:15px}
+ .mobile{display:inline-block;font-size:.93rem;margin:10px 0 0}
+ .result .mobile{color:var(--accent)}
+}
+@media(max-width:560px){
+ header{gap:14px}
+ .buttons{width:100%;gap:5px}
+ .buttons button{flex-grow:1;padding:8px 6px}
+ section,details{padding:16px 13px;border-radius:15px}
+ .fields{gap:12px}
+ label{font-size:.83rem}
+ .stage{padding:8px 9px 13px}
+ .stage .fields{grid-template-columns:1fr 1fr;gap:10px}
+ .stage label:first-child{grid-column:span 2;display:grid;grid-template-columns:1fr 1fr;align-items:center}
+ .stage .line{gap:4px}
+ h2{font-size:1.12rem}
+ input{padding:8px 6px}
+}
+@media print{
+ @page{size:A4;margin:13mm}
+ :root{font-size:10pt;background:white}
+ header,main,footer{width:100%;margin:0}
+ .buttons,button,.tag svg,.mobile,details,footer,.track,#file-note{display:none!important}
+ section, .stage{padding:7pt;margin:5pt 0;border-radius:0}
+ .grid{display:block}
+ .edit,aside{display:block}
+ .stage,aside section{break-inside:avoid}
+ .stage .fields,.fields{grid-template-columns:repeat(4,1fr);gap:4pt;margin:0}
+ .stage .fields{grid-template-columns:repeat(3,1fr)}
+ .stage label:first-child{display:block;grid-column:auto}
+ input{display:block;border:0;min-height:0;padding:0;font-size:11pt}
+ .lede,.sub,.partial,.meter,dl{margin:4pt 0}
+ .result{border:1px solid #888}
+ .result,.result h2,dt,dd,#period,#needed,#warning,.meter-title{color:black;background:white}
+ #total{font-size:17pt}
+ dl{padding:3pt;gap:3pt}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="#c3ffaf" stroke-width="2" aria-hidden="true"><path d="M4 20V4h11v16M2 20h15M6 9h7M15 12h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8l-4-4"/></svg>Технозион · ДГУ</div>
+<div class="buttons"><button id="demo" class="green">Пример</button><button id="reset">Очистить</button><button id="print">Печать / PDF</button></div>
+</header>
+<main>
+<h1>Расход топлива по сменам</h1>
+<p class="lede">Соберите рабочий цикл из участков с разной нагрузкой. Используйте расход из паспорта конкретной установки или замера в том же режиме.<br><a class="mobile" href="#result">К расчёту ↓</a></p>
+<noscript>Для расчёта откройте файл в браузере с включённым JavaScript.</noscript>
+<p id="notice" hidden>Учебный пример. Значения условны. Перед вводом реального плана очистите форму.</p>
+<div class="grid">
+<div class="edit" id="edit">
+<section>
+<h2>Запас и горизонт расчёта</h2>
+<p class="sub">Укажите разрешённый объём заполнения и недоступный остаток вместе с резервом. Для подтверждённого отсутствия остатка укажите 0.</p>
+<div class="fields">
+<label>Объём заполнения, л<input id="cap" inputmode="decimal" placeholder="Литры" autocomplete="off"></label>
+<label>В начале работы, л<input id="start" inputmode="decimal" placeholder="Литры" autocomplete="off"></label>
+<label>Неприкосновенный остаток, л<input id="floor" inputmode="decimal" placeholder="Литры" autocomplete="off"></label>
+<label>Сколько раз пройти весь цикл<input id="cycles" inputmode="numeric" placeholder="От 1 до 365" autocomplete="off"></label>
+</div>
+</section>
+<section>
+<h2>Режимы одного цикла</h2>
+<p class="sub">Каждая строка — смена или её часть. Для 8 часов введите 8, для 2 часов 30 минут — 2:30. Часы простоя с выключенным двигателем пропустите.</p>
+<div id="stages"></div>
+<button id="add">+ Добавить режим</button>
+</section>
+</div>
+<aside>
+<section class="result" id="result">
+<h2>Топливо на весь план</h2>
+<div aria-live="polite" aria-atomic="true">
+<p id="total">Заполните план</p>
+<p id="period">Сначала задайте запас и режим работы.</p>
+</div>
+<div class="meter" id="meter" hidden>
+<div class="meter-title"><span>В начале работы</span><strong id="level"></strong></div>
+<div class="track" aria-hidden="true"><span id="floorbar"></span><span id="activebar"></span></div>
+<div class="meter-title"><span id="held"></span><span id="usable"></span></div>
+</div>
+<dl>
+<dt>За один цикл</dt><dd id="cycle">—</dd>
+<dt>Средний расход</dt><dd id="avg">—</dd>
+<dt>До остатка при повторе цикла</dt><dd id="limit">—</dd>
+<dt>Потребуется добавить</dt><dd id="needed">—</dd>
+<dt>Минимум пополнений</dt><dd id="fills">—</dd>
+</dl>
+<p id="warning" role="status"></p>
+<button disabled id="export">Скачать расчёт CSV</button>
+<small id="file-note">В файл войдут исходные данные, расход по режимам и итоги.</small>
+<a class="mobile" href="#edit">Исправить данные ↑</a>
+</section>
+<section>
+<h2>Границы запаса</h2>
+<p id="legend" class="sub">После расчёта здесь появятся отметки в моточасах от начала работы.</p>
+<ol id="steps"></ol>
+<small>Теоретический минимум при полном использовании доступного объёма. Заранее согласуйте реальные окна остановки и обслуживания с ответственным специалистом.</small>
+</section>
+</aside>
+</div>
+<details>
+<summary>Как проверить результат</summary>
+<p>Суммируем литры по участкам и повторяем цикл заданное число раз. Остаток вычитается из текущего запаса и из разрешённого объёма заполнения. После первой границы в расчёте доступен полный полезный объём, а в конце — только требуемая часть.</p>
+<p>Время до остатка считается по тому же повторяющемуся циклу, даже если план короче. На экране оно округлено вниз до минуты. Объём к добавлению округлён вверх до миллилитра. Показания расхода и границы расчётные. Реальная автономность зависит от условий и состояния установки.</p>
+</details>
+</main>
+<footer>
+<a href="https://tehnozion.com/articles/pasport-dizelnogo-generatora?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=dgu_fuel&amp;utm_content=tool_passport">Что проверить в паспорте ДГУ ↗</a>
+<a href="https://tz-krd.ru/post/kak-rasschitat-moshchnost-dizelnogo-generatora-dlya-predpriyatiya?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=dgu_fuel&amp;utm_content=tool_load">Как определить нагрузку предприятия ↗</a>
+</footer>
+<script>
+"use strict";
+// Расход задаётся в мл/ч, длительность в минутах. Внутренний объём равен 1/60 мл.
+const divUp=(a,b)=>(a+b-1n)/b;
+function number(raw,title,max,precision=3,zero=false){
+  const s=String(raw??"").trim();
+  if(!s) throw Error(title+" — заполните поле.");
+  const m=/^(\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:[.,](\d+))?$/u.exec(s);
+  if(!m || s.length>24 || (m[2]||"").length>precision)
+    throw Error(title+(precision?" — укажите число с точностью до 3 знаков.":" — укажите целое число."));
+  const k=10n**BigInt(precision);
+  const x=BigInt(m[1].replace(/\s/gu,""))*k+BigInt((m[2]||"").padEnd(precision,"0")||"0");
+  if((x===0n&&!zero)||x>BigInt(max)*k) throw Error(title+" — нужно число "+(zero?"от нуля":"больше нуля")+" до "+max+".");
+  return x;
+}
+function duration(raw){
+  const parts=/^(\d{1,3})(?::([0-5]\d))?$/.exec(String(raw??"").trim());
+  const min=parts?BigInt(parts[1])*60n+BigInt(parts[2]||0):0n;
+  if(!min)throw Error("Укажите длительность от 0:01 до 999:59 в часах и минутах.");
+  return min;
+}
+function timeOf(volume,stages,cycleFuel,cycleMinutes){
+  let minutes=volume/cycleFuel*cycleMinutes;
+  let left=volume%cycleFuel;
+  for(const s of stages){
+    if(left<s.burn)return minutes+left/s.rate;
+    minutes+=s.minutes;
+    left-=s.burn;
+  }
+  return minutes;
+}
+function plan(v){
+  const cap=number(v.cap,"Объём заполнения",1000000)*60n;
+  const start=number(v.start,"Начальный запас",1000000,3,true)*60n;
+  const floor=number(v.floor,"Остаток",1000000,3,true)*60n;
+  const cycles=number(v.cycles,"Число циклов",365,0);
+  if(floor>=cap)throw Error("Остаток должен быть меньше объёма заполнения.");
+  if(start<floor||start>cap)throw Error("Начальный запас должен быть не меньше остатка и не больше объёма заполнения.");
+  if(!Array.isArray(v.stages)||!v.stages.length||v.stages.length>24)throw Error("Задайте от 1 до 24 режимов.");
+  const stages=v.stages.map((s,i)=>{
+    try{
+      const minutes=duration(s.duration);
+      const load=number(s.load,"Нагрузка",100000,3,true);
+      const rate=number(s.rate,"Расход в л/ч",100000);
+      return {minutes,load,rate,burn:minutes*rate};
+    }catch(error){throw Error("Режим "+(i+1)+". "+error.message)}
+  });
+  const sum=key=>stages.reduce((a,s)=>a+s[key],0n);
+  const cycleFuel=sum("burn"),cycleMinutes=sum("minutes");
+  const total=cycleFuel*cycles,minutes=cycleMinutes*cycles;
+  const available=start-floor,full=cap-floor;
+  const need=total>available?total-available:0n;
+  const fills=divUp(need,full);
+  const at=x=>timeOf(x,stages,cycleFuel,cycleMinutes);
+  const boundaries=[];
+  for(let n=0n;n<fills&&n<5n;n++){
+    boundaries.push({when:at(available+n*full),add:need-n*full<full?need-n*full:full});
+  }
+  const average=(cycleFuel+cycleMinutes/2n)/cycleMinutes;
+  return {cap,start,floor,cycles,stages,cycleFuel,cycleMinutes,total,minutes,available,full,need,fills,boundaries,average,limit:at(available)};
+}
+function decimal(n){
+  const part=String(n%1000n).padStart(3,"0").replace(/0+$/,"");
+  return String(n/1000n)+(part?","+part:"");
+}
+const litres=n=>decimal((n+30n)/60n);
+const supply=n=>decimal(divUp(n,60n));
+const elapsed=n=>String(n/60n)+" ч "+String(n%60n).padStart(2,"0")+" мин";
+function csv(p){
+  const lines=[
+    ["Технозион. Расход топлива по сменам","Значение"],
+    ["Объём заполнения, л",litres(p.cap)],["Начальный запас, л",litres(p.start)],["Остаток, л",litres(p.floor)],
+    ["Полезный запас в начале, л",litres(p.available)],["Полный полезный объём, л",litres(p.full)],
+    ["Повторений цикла",p.cycles],["Длительность плана, мин",p.minutes],["Потребность, л",litres(p.total)],
+    ["Средний расход, л/ч",decimal(p.average)],["До остатка при повторении цикла, полных минут",p.limit],
+    ["Требуется добавить, л с округлением вверх",supply(p.need)],["Минимум пополнений",p.fills],[],
+    ["Режим","Длительность, мин","Нагрузка, кВт","Расход, л/ч","За цикл, л","За весь план, л"]
+  ];
+  p.stages.forEach((s,i)=>lines.push([i+1,s.minutes,decimal(s.load),decimal(s.rate),litres(s.burn),litres(s.burn*p.cycles)]));
+  lines.push([],["Первые пять расчётных границ","Полных минут от начала","Теоретический объём, л"]);
+  p.boundaries.forEach((b,i)=>lines.push([i+1,b.when,supply(b.add)]));
+  lines.push([],["Объёмы округлены до 0,001 л. При расчёте итогов используются исходные значения."]);
+  return "\ufeff"+lines.map(row=>row.join(";")).join("\r\n")+"\r\n";
+}
+const example={cap:"200",start:"150",floor:"30",cycles:"3",stages:[{duration:"4",load:"50",rate:"10"},{duration:"4",load:"80",rate:"18"}]};
+const $=id=>document.getElementById(id);
+function put(id,text){$(id).textContent=text}
+function append(parent,tag,text="",cls=""){
+  const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el;
+}
+const keys=["cap","start","floor","cycles"];
+let rows=[],current=null;
+function read(){
+  const stages=rows.map(r=>Object.fromEntries(["duration","load","rate"].map(k=>[k,r[k].value])));
+  return {...Object.fromEntries(keys.map(k=>[k,$(k).value])),stages};
+}
+function render(stages){
+  $("stages").replaceChildren();
+  rows=stages.map((s,i)=>{
+    const box=append($("stages"),"div","","stage");
+    const line=append(box,"div","","line");
+    const header=append(line,"h3");
+    append(header,"span",String(i+1).padStart(2,"0"),"badge");
+    append(header,"span","Режим");
+    const button=append(line,"button","Удалить","remove");
+    button.setAttribute("aria-label","Удалить режим "+(i+1));
+    button.disabled=stages.length===1;
+    button.addEventListener("click",()=>{
+      const values=read().stages;
+      if(Object.values(values[i]).some(x=>x.trim())&&!window.confirm("Удалить режим "+(i+1)+"?"))return;
+      values.splice(i,1);render(values);
+    });
+    const grid=append(box,"div","","fields"), row={};
+    for(const [key,title,placeholder] of [["duration","Время, ч:мин","Часы:мин"],["load","Нагрузка, кВт","кВт"],["rate","Расход, л/ч","л/ч"]]){
+      const input=append(append(grid,"label",title),"input");
+      input.inputMode=key==="duration"?"text":"decimal";
+      input.autocomplete="off";input.placeholder=placeholder;input.value=s[key]||"";
+      input.setAttribute("aria-label","Режим "+(i+1)+", "+title);
+      row[key]=input;
+    }
+    row.note=append(box,"p","","partial");
+    return row;
+  });
+  $("add").disabled=rows.length>=24;
+  update();
+}
+function update(){
+  const v=read();
+  $("steps").replaceChildren();
+  rows.forEach(row=>row.note.textContent="");
+  try{
+    current=plan(v);
+  }catch(e){
+    current=null;
+    put("total","План не завершён");put("period","Нужны значения для всех режимов.");
+    $("warning").className=hasValues()?"error":"";
+    put("warning",e.message);
+    for(const id of ["cycle","avg","limit","needed","fills"])put(id,"—");
+    put("legend","Для расчёта заполните все поля.");
+    $("meter").hidden=true;$("export").disabled=true;
+    return;
+  }
+  const p=current;
+  $("meter").hidden=false;$("export").disabled=false;
+  put("total",litres(p.total)+" л");
+  put("period",elapsed(p.minutes)+" работы · циклов "+p.cycles);
+  put("level",litres(p.start)+" из "+litres(p.cap)+" л");
+  put("held","Остаток "+litres(p.floor)+" л");
+  put("usable","Доступно "+litres(p.available)+" л");
+  $("floorbar").style.width=Number(p.floor*10000n/p.cap)/100+"%";
+  $("activebar").style.width=Number(p.available*10000n/p.cap)/100+"%";
+  put("cycle",litres(p.cycleFuel)+" л");
+  put("avg",decimal(p.average)+" л/ч");
+  put("limit",elapsed(p.limit));
+  put("needed",supply(p.need)+" л");
+  put("fills",String(p.fills));
+  $("warning").className="";
+  put("warning",p.need?"Начального топлива на весь план не хватит. Для расчёта поставки учтите реальные окна пополнения.":p.available===p.total?"К концу плана останется ровно заданный резерв.":"Топлива хватит. Сверх остатка останется "+litres(p.available-p.total)+" л.");
+  put("legend",p.fills?(p.fills>5n?"Первые пять границ из "+p.fills+". ":"")+"От начала работы, с округлением времени вниз до минуты. Объёмы условны.":"В рамках плана пополнение не требуется.");
+  for(const b of p.boundaries)append($("steps"),"li",elapsed(b.when)+" · "+supply(b.add)+" л");
+  p.stages.forEach((s,i)=>rows[i].note.textContent=litres(s.burn)+" л за цикл · "+litres(s.burn*p.cycles)+" л за план");
+}
+function hasValues(){
+  const v=read();
+  return keys.some(k=>v[k].trim())||v.stages.some(r=>Object.values(r).some(x=>x.trim()));
+}
+function replace(demo){
+  if(hasValues()&&!window.confirm(demo?"Заменить введённый план примером?":"Очистить весь план?"))return;
+  for(const k of keys)$(k).value=demo?example[k]:"";
+  $("notice").hidden=!demo;
+  render(demo?example.stages:[{}]);
+}
+$("edit").addEventListener("input",update);
+$("demo").addEventListener("click",()=>replace(true));
+$("reset").addEventListener("click",()=>replace(false));
+$("print").addEventListener("click",()=>window.print());
+$("add").addEventListener("click",()=>{
+  if(rows.length>=24)return;
+  render([...read().stages,{}]);
+  rows[rows.length-1].duration.focus();
+});
+$("export").addEventListener("click",()=>{
+  if(!current)return;
+  const url=URL.createObjectURL(new Blob([csv(current)],{type:"text/csv;charset=utf-8"}));
+  const link=document.createElement("a");
+  link.href=url;link.download="dgu-fuel.csv";
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+});
+render([{}]);
+</script>
+</body>
+</html>
