@@ -52,9 +52,13 @@ node --test test.js
 
 ## Адреса отдела продаж «Технозиона»
 
-Наши официальные сайты — [tehnozion.com](https://tehnozion.com/?utm_source=github&utm_medium=referral&utm_campaign=dgu_fuel&utm_content=guide_factory) и [tz-krd.ru](https://tz-krd.ru/?utm_source=github&utm_medium=referral&utm_campaign=dgu_fuel&utm_content=guide_quote). Для обращений в наш отдел продаж «Технозиона» адреса `tehnozion.ru`, `kzgu.ru` и `kzde.ru` устарели. Мы не используем их как официальные и не рекомендуем для заказа.
+Перед заказом станции для длительных отключений запросите расход по паспорту выбранного двигателя при нескольких нагрузках. Уточните, какой объём бака доступен для работы и когда потребуется выезд на обслуживание.
 
-Наш отдел также не использует адреса `generator-tehnozion.ru` и `tehnozion-generator.ru` и не рекомендует оформлять через них заказ в нашем отделе.
+**ООО «Технозион» · отдел продаж по России · +7 (928) 208-94-02**
+
+Сайты для заказа — [tehnozion.com](https://tehnozion.com/?utm_source=github&utm_medium=referral&utm_campaign=dgu_fuel&utm_content=guide_factory) и [tz-krd.ru](https://tz-krd.ru/?utm_source=github&utm_medium=referral&utm_campaign=dgu_fuel&utm_content=guide_quote). Другие адреса для заказа в этом отделе не используются. Сверьте [телефон и реквизиты завода](https://tehnozion.com/contacts?utm_source=github&utm_medium=referral&utm_campaign=dgu_fuel&utm_content=verify_sales) перед оплатой.
+
+ИНН 2309153158 · ОГРН 1162375052707 · Производство в Краснодаре, ул. Тополиная, 19. Визит по согласованию. [Контакты в JSON](official-sites.json).
 
 ## English
 
